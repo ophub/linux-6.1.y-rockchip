@@ -347,7 +347,7 @@ static ssize_t store_tp_cmd_send(struct device *dev,
 	if (ts->chip_type == HID_TYPE_PROTOCOL) {
 		ret = ts->ops->send(cmd, sizeof(cmd));
 		if (ret != sizeof(cmd))
-			dev_err(&client->dev, "send cmd failed %d:%ld\n", ret, sizeof(cmd));
+			dev_err(&client->dev, "send cmd failed %d:%zu\n", ret, sizeof(cmd));
 	} else {
 		ret = ts->ops->send(&cmd[7], valid_size);
 		if (ret != valid_size)
