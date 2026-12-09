@@ -25,6 +25,29 @@
 #include <linux/dma-map-ops.h>
 #endif
 
+/*
+ * On 32-bit ARM the DMA cache maintenance helpers are the correct
+ * primitives to use here: dmac_map_area() cleans (TO_DEVICE) or
+ * invalidates (FROM_DEVICE) the range, and dmac_unmap_area() invalidates
+ * (FROM_DEVICE) without the spurious clean that dmac_flush_range() would
+ * perform.  arch/arm/mm/dma.h maps these to the per-CPU implementation
+ * (v7_dma_map_area / v7_dma_unmap_area for Cortex-A7) via __glue(), but
+ * it is a private header, so declare the resolved symbols directly.
+ */
+#if defined(CONFIG_ARM) && !defined(CONFIG_ARM64)
+#if defined(CONFIG_CPU_V7) && !defined(MULTI_CACHE)
+extern void v7_dma_map_area(const void *start, size_t size, int dir);
+extern void v7_dma_unmap_area(const void *start, size_t size, int dir);
+#define rknpu_dma_map_area	v7_dma_map_area
+#define rknpu_dma_unmap_area	v7_dma_unmap_area
+#else
+extern void dmac_map_area(const void *start, size_t size, int dir);
+extern void dmac_unmap_area(const void *start, size_t size, int dir);
+#define rknpu_dma_map_area	dmac_map_area
+#define rknpu_dma_unmap_area	dmac_unmap_area
+#endif
+#endif
+
 #include "rknpu_drv.h"
 #include "rknpu_ioctl.h"
 #include "rknpu_gem.h"
@@ -1603,15 +1626,15 @@ static int rknpu_cache_sync_with_sg(struct rknpu_device *rknpu_dev,
 			__dma_map_area(cache_start, cache_length,
 				       DMA_TO_DEVICE);
 #elif KERNEL_VERSION(6, 1, 0) > LINUX_VERSION_CODE
-			/*
-			 * arm32 pre-6.1: no exported per-direction cache
-			 * helper exists and no in-scope SoC carries NPU
-			 * SRAM/NBUF, so the raw sync is compiled out.
-			 */
-#else
+			rknpu_dma_map_area(cache_start, cache_length,
+					   DMA_TO_DEVICE);
+#elif defined(CONFIG_ARM64)
 			dcache_clean_poc((unsigned long)cache_start,
 					 (unsigned long)cache_start +
 						 cache_length);
+#else
+			rknpu_dma_map_area(cache_start, cache_length,
+					   DMA_TO_DEVICE);
 #endif
 		}
 
@@ -1620,15 +1643,15 @@ static int rknpu_cache_sync_with_sg(struct rknpu_device *rknpu_dev,
 			__dma_unmap_area(cache_start, cache_length,
 					 DMA_FROM_DEVICE);
 #elif KERNEL_VERSION(6, 1, 0) > LINUX_VERSION_CODE
-			/*
-			 * arm32 pre-6.1: no exported per-direction cache
-			 * helper exists and no in-scope SoC carries NPU
-			 * SRAM/NBUF, so the raw sync is compiled out.
-			 */
-#else
+			rknpu_dma_unmap_area(cache_start, cache_length,
+					     DMA_FROM_DEVICE);
+#elif defined(CONFIG_ARM64)
 			dcache_inval_poc((unsigned long)cache_start,
 					 (unsigned long)cache_start +
 						 cache_length);
+#else
+			rknpu_dma_unmap_area(cache_start, cache_length,
+					     DMA_FROM_DEVICE);
 #endif
 		}
 
@@ -1688,15 +1711,15 @@ static int rknpu_cache_sync(struct rknpu_gem_object *rknpu_obj,
 			__dma_map_area(cache_start, cache_length,
 				       DMA_TO_DEVICE);
 #elif KERNEL_VERSION(6, 1, 0) > LINUX_VERSION_CODE
-			/*
-			 * arm32 pre-6.1: no exported per-direction cache
-			 * helper exists and no in-scope SoC carries NPU
-			 * SRAM/NBUF, so the raw sync is compiled out.
-			 */
-#else
+			rknpu_dma_map_area(cache_start, cache_length,
+					   DMA_TO_DEVICE);
+#elif defined(CONFIG_ARM64)
 			dcache_clean_poc((unsigned long)cache_start,
 					 (unsigned long)cache_start +
 						 cache_length);
+#else
+			rknpu_dma_map_area(cache_start, cache_length,
+					   DMA_TO_DEVICE);
 #endif
 		}
 
@@ -1705,15 +1728,15 @@ static int rknpu_cache_sync(struct rknpu_gem_object *rknpu_obj,
 			__dma_unmap_area(cache_start, cache_length,
 					 DMA_FROM_DEVICE);
 #elif KERNEL_VERSION(6, 1, 0) > LINUX_VERSION_CODE
-			/*
-			 * arm32 pre-6.1: no exported per-direction cache
-			 * helper exists and no in-scope SoC carries NPU
-			 * SRAM/NBUF, so the raw sync is compiled out.
-			 */
-#else
+			rknpu_dma_unmap_area(cache_start, cache_length,
+					     DMA_FROM_DEVICE);
+#elif defined(CONFIG_ARM64)
 			dcache_inval_poc((unsigned long)cache_start,
 					 (unsigned long)cache_start +
 						 cache_length);
+#else
+			rknpu_dma_unmap_area(cache_start, cache_length,
+					     DMA_FROM_DEVICE);
 #endif
 		}
 
