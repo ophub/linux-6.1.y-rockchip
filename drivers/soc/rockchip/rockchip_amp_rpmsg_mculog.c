@@ -93,7 +93,7 @@ static void log_work_handler(struct work_struct *work)
 	}
 
 	if (written != e.size)
-		dev_dbg(&mdev->rpdev->dev, "write count %ld\n", written);
+		dev_dbg(&mdev->rpdev->dev, "write count %zd\n", written);
 
 out:
 	ack[0] = e.read_index;
