@@ -591,7 +591,7 @@ static long sensor_ioctl(struct v4l2_subdev *sd, unsigned int cmd, void *arg)
 		preg_addr = kzalloc(lens, GFP_KERNEL);
 		if (!preg_addr)
 			return -EFAULT;
-		up = (void __user *)reg_s->preg_addr;
+		up = u64_to_user_ptr(reg_s->preg_addr);
 		ret = copy_from_user(preg_addr, up, lens);
 		if (ret) {
 			ret = -EFAULT;
@@ -602,7 +602,7 @@ static long sensor_ioctl(struct v4l2_subdev *sd, unsigned int cmd, void *arg)
 			ret = -EFAULT;
 			goto end_set_reg;
 		}
-		up = (void __user *)reg_s->preg_value;
+		up = u64_to_user_ptr(reg_s->preg_value);
 		ret = copy_from_user(preg_value, up, lens);
 		if (ret) {
 			ret = -EFAULT;
@@ -613,7 +613,7 @@ static long sensor_ioctl(struct v4l2_subdev *sd, unsigned int cmd, void *arg)
 			ret = -EFAULT;
 			goto end_set_reg;
 		}
-		up = (void __user *)reg_s->preg_addr_bytes;
+		up = u64_to_user_ptr(reg_s->preg_addr_bytes);
 		ret = copy_from_user(preg_addr_bytes, up, lens);
 		if (ret) {
 			ret = -EFAULT;
@@ -624,7 +624,7 @@ static long sensor_ioctl(struct v4l2_subdev *sd, unsigned int cmd, void *arg)
 			ret = -EFAULT;
 			goto end_set_reg;
 		}
-		up = (void __user *)reg_s->preg_value_bytes;
+		up = u64_to_user_ptr(reg_s->preg_value_bytes);
 		ret = copy_from_user(preg_value_bytes, up, lens);
 		if (ret) {
 			ret = -EFAULT;
