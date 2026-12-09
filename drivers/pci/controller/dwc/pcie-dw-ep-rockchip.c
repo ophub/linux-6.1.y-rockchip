@@ -391,8 +391,9 @@ static int rockchip_pcie_get_io_resource(struct platform_device *pdev,
 			rockchip->ib_target_base[i] = devm_ioremap(dev, rockchip->ib_target_address[0],
 								   rockchip->ib_target_size[0]);
 		}
-		dev_info(dev, "%s: assigned [0x%llx-%llx]\n", name, rockchip->ib_target_address[i],
-			rockchip->ib_target_address[i] + rockchip->ib_target_size[i] - 1);
+		dev_info(dev, "%s: assigned [0x%llx-%llx]\n", name,
+			(u64)rockchip->ib_target_address[i],
+			(u64)(rockchip->ib_target_address[i] + rockchip->ib_target_size[i] - 1));
 	}
 
 	if (rockchip->ib_target_size[0]) {
@@ -1321,14 +1322,24 @@ static void rockchip_pcie_config_dma_dwc(struct dma_table *table)
 	table->ctx_reg.xfersize = table->buf_size;
 	if (table->dir == DMA_FROM_BUS) {
 		table->ctx_reg.sarptrlo = (u32)(table->bus & 0xffffffff);
-		table->ctx_reg.sarptrhi = (u32)(table->bus >> 32);
 		table->ctx_reg.darptrlo = (u32)(table->local & 0xffffffff);
+#ifdef CONFIG_ARM64
+		table->ctx_reg.sarptrhi = (u32)(table->bus >> 32);
 		table->ctx_reg.darptrhi = (u32)(table->local >> 32);
+#else
+		table->ctx_reg.sarptrhi = 0;
+		table->ctx_reg.darptrhi = 0;
+#endif
 	} else if (table->dir == DMA_TO_BUS) {
 		table->ctx_reg.sarptrlo = (u32)(table->local & 0xffffffff);
-		table->ctx_reg.sarptrhi = (u32)(table->local >> 32);
 		table->ctx_reg.darptrlo = (u32)(table->bus & 0xffffffff);
+#ifdef CONFIG_ARM64
+		table->ctx_reg.sarptrhi = (u32)(table->local >> 32);
 		table->ctx_reg.darptrhi = (u32)(table->bus >> 32);
+#else
+		table->ctx_reg.sarptrhi = 0;
+		table->ctx_reg.darptrhi = 0;
+#endif
 	}
 	table->weilo.weight0 = 0x0;
 	table->start.stop = 0x0;

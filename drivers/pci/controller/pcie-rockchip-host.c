@@ -49,8 +49,13 @@ static void rk_pcie_start_dma_rk3399(struct dma_trx_obj *obj, struct dma_table *
 
 	rockchip_pcie_write(rockchip, (u32)(tbl->phys_descs & 0xffffffff),
 			    PCIE_APB_CORE_UDMA_BASE + 0x14 * chn + 0x04);
+#ifdef CONFIG_ARM64
 	rockchip_pcie_write(rockchip, (u32)(tbl->phys_descs >> 32),
 			    PCIE_APB_CORE_UDMA_BASE + 0x14 * chn + 0x08);
+#else
+	rockchip_pcie_write(rockchip, 0,
+			    PCIE_APB_CORE_UDMA_BASE + 0x14 * chn + 0x08);
+#endif
 	rockchip_pcie_write(rockchip, BIT(0) | (tbl->dir << 1),
 			    PCIE_APB_CORE_UDMA_BASE + 0x14 * chn + 0x00);
 }
@@ -60,9 +65,14 @@ static void rk_pcie_config_dma_rk3399(struct dma_table *table)
 	u32 *desc = table->descs;
 
 	*(desc + 0) = (u32)(table->local & 0xffffffff);
-	*(desc + 1) = (u32)(table->local >> 32);
 	*(desc + 2) = (u32)(table->bus & 0xffffffff);
+#ifdef CONFIG_ARM64
+	*(desc + 1) = (u32)(table->local >> 32);
 	*(desc + 3) = (u32)(table->bus >> 32);
+#else
+	*(desc + 1) = 0;
+	*(desc + 3) = 0;
+#endif
 	*(desc + 4) = 0;
 	*(desc + 5) = 0;
 	*(desc + 6) = table->buf_size;
